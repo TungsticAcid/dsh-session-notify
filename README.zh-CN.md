@@ -1,4 +1,4 @@
-# dsh-session-notify（中文）
+﻿# dsh-session-notify（中文）
 
 [English](README.md) | 中文
 
@@ -66,12 +66,6 @@ notify_session(target="session-<当前会话id>", text="自检：收到即表示
 ```
 
 返回 `delivered` 后，审计文件应新增一行；再对任意子会话 id 调一次，应得到 `rejected-delegated`。
-
-### 更新
-
-- 从 GitHub 安装得到的是**快照**（默认分支，或你指定的 tag/commit）。插件页**不会**提示新版本：DSH 的「更新」只对 npm 包（registry 规格）提供，Git 安装会被标成不可更新（`not-updatable`），也不会去查 GitHub 上的版本。
-- 更新方式：插件页**卸载** → 重新粘贴地址安装 → 重启 DSH。想固定版本，用 `#v1.0.0` 或 `#<40 位 commit>`。
-- 想拥有「版本可检测」：把包发布到 npm（或私有 registry），改成用包名安装。
 
 ## 安全边界
 
@@ -142,3 +136,4 @@ Set-Content "$env:USERPROFILE\.dsh\state\notify\owner.json" '{"sessionId":"sessi
 ## License
 
 MIT，见 [LICENSE](LICENSE)。
+

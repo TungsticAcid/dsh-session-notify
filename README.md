@@ -1,4 +1,4 @@
-# dsh-session-notify
+﻿# dsh-session-notify
 
 English | [中文](README.zh-CN.md)
 
@@ -68,12 +68,6 @@ notify_session(target="session-<current-session-id>", text="self-test: delivery 
 ```
 
 A `delivered` result adds one audit line. Calling it again with any subagent id must return `rejected-delegated`.
-
-### Updating
-
-- Installing from GitHub is a **snapshot** (the default branch, or the tag/commit you name). The Plugins page will **not** offer a newer version: DSH's update path exists only for registry (npm) specs; a Git install is marked `not-updatable` and never queries GitHub for versions.
-- To update: **Remove** on the Plugins page → paste the URL again → restart DSH. Pin a version with `#v1.0.0` or `#<40-char commit>`.
-- To get detection, publish the package to npm (or a private registry) and install by package name.
 
 ## Safety boundaries
 
@@ -159,3 +153,4 @@ Verified on the desktop profile (`DSH_PROFILE=desktop`): install → `enabled=tr
 `rejected-delegated`; positive test against a root Session → delivered and audited as `delivered`.
 The visual plugin-row rendering (title/description/icon) was not inspected in a browser from the
 installing Session; the resources are valid and exported, but the rendered row remains unverified.
+
