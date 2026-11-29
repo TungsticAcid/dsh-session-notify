@@ -1,5 +1,7 @@
 # dsh-session-notify
 
+English | [中文](README.zh-CN.md)
+
 A DeepSeek Harness **Host** bundle that lets one root Session wake another root Session.
 
 It registers two model tools:
