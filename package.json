@@ -1,6 +1,6 @@
 {
   "name": "@tungstic_acid/dsh-session-notify",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": false,
   "type": "module",
   "description": "Cross-Session wake-up and notification tools for DeepSeek Harness: deliver one audited, rate-limited user message into another root Session so an idle Session starts a new turn.",
