@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Cross-session notifications",
+    "description": "Gives root Sessions two tools that wake another root Session with one audited, rate-limited user message."
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "@local/dsh-session-notify",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cross-Session wake-up and notification tools for DeepSeek Harness: deliver one audited, rate-limited user message into another root Session so an idle Session starts a new turn.",
+  "exports": {
+    ".": "./lib/index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "lib/index.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "license": "MIT"
+}
