@@ -17,10 +17,28 @@ inbox. See `docs/API-NOTES.md` for the exact inspected signatures.
 
 ## Install
 
+### Desktop (DSH Desktop, recommended)
+
+1. Get the plugin directory: `git clone https://github.com/TungsticAcid/dsh-session-notify`, or download and unzip it.
+2. In DSH Desktop open **Plugins → Add plugin** in the sidebar.
+3. Choose the **local directory** option and point it at the plugin root (the folder containing `package.json`; pick the folder, not a file).
+4. **Restart DSH** after installing — plugins load once at host startup.
+5. Open a new session: `notify_session` / `notify_owner` should be in the tool list, and the plugin row should read `enabled` + `active`.
+
+> Compare: npm packages such as `dsh-context` are installed from the same entry point by **typing their package name** (e.g. `dsh-context@0.87.1`). This plugin is a local directory, so choose "local directory" instead of typing a name.
+
+### CLI / no UI
+
 The bundle is installed into a profile as a local directory:
 
 ```
 plugin_manager(action: "install_bundle", target: "<absolute package directory>")
+```
+
+or:
+
+```powershell
+dsh plugin --profile desktop add "link:<absolute package directory>"
 ```
 
 The profile row is inserted by `cordis.patch.yml`:
@@ -32,6 +50,16 @@ The profile row is inserted by `cordis.patch.yml`:
 ```
 
 After installation the tools appear for every Agent in the profile. No configuration is required.
+
+### Self-test after installing
+
+From the current session (replace `target` with its own id):
+
+```
+notify_session(target="session-<current-session-id>", text="self-test: delivery works", reason="self-test")
+```
+
+A `delivered` result adds one audit line. Calling it again with any subagent id must return `rejected-delegated`.
 
 ## Safety boundaries
 

@@ -15,10 +15,30 @@
 
 ## 安装
 
+### 桌面版（DSH Desktop，推荐）
+
+1. 取得插件目录（二选一）：
+   - `git clone https://github.com/TungsticAcid/dsh-session-notify`
+   - 或下载 ZIP 解压
+2. 打开 DSH Desktop，点侧边栏 **插件（Plugins）→ Add plugin（添加插件）**
+3. 选择 **本地目录** 方式，指向插件根目录（含 `package.json` 的那一层；选目录，不是选文件）
+4. 安装完成后**重启 DSH**——插件只在宿主启动时加载一次
+5. 重启后新建会话，工具列表里应出现 `notify_session` / `notify_owner`；在插件列表确认该行 `enabled` 且 `active`
+
+> 对比：`dsh-context` 这类 npm 包是在同一入口**输入包名**（如 `dsh-context@0.87.1`）安装；本插件是本地目录，所以选「本地目录」，不要输入包名。
+
+### 命令行 / 无 UI
+
 以本地目录形式装进 profile：
 
 ```
 plugin_manager(action: "install_bundle", target: "<插件目录绝对路径>")
+```
+
+或：
+
+```powershell
+dsh plugin --profile desktop add "link:<插件目录绝对路径>"
 ```
 
 profile 行由 `cordis.patch.yml` 插入：
@@ -30,6 +50,16 @@ profile 行由 `cordis.patch.yml` 插入：
 ```
 
 安装完成后，该 profile 下所有 Agent 都能看到这两个工具，无需额外配置。
+
+### 安装后自检
+
+在本会话直接调用一次（用当前会话 id 替换 `target`）：
+
+```
+notify_session(target="session-<当前会话id>", text="自检：收到即表示投递可用", reason="self-test")
+```
+
+返回 `delivered` 后，审计文件应新增一行；再对任意子会话 id 调一次，应得到 `rejected-delegated`。
 
 ## 安全边界
 
