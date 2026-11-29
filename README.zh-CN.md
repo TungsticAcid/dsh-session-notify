@@ -17,15 +17,21 @@
 
 ### 桌面版（DSH Desktop，推荐）
 
-1. 取得插件目录（二选一）：
-   - `git clone https://github.com/TungsticAcid/dsh-session-notify`
-   - 或下载 ZIP 解压
-2. 打开 DSH Desktop，点侧边栏 **插件（Plugins）→ Add plugin（添加插件）**
-3. 选择 **本地目录** 方式，指向插件根目录（含 `package.json` 的那一层；选目录，不是选文件）
-4. 安装完成后**重启 DSH**——插件只在宿主启动时加载一次
-5. 重启后新建会话，工具列表里应出现 `notify_session` / `notify_owner`；在插件列表确认该行 `enabled` 且 `active`
+打开 **插件（Plugins）→ Add plugin（添加插件）**，在输入框里直接粘贴下面任一种，然后点「安装」：
 
-> 对比：`dsh-context` 这类 npm 包是在同一入口**输入包名**（如 `dsh-context@0.87.1`）安装；本插件是本地目录，所以选「本地目录」，不要输入包名。
+- **GitHub 仓库地址**：`https://github.com/TungsticAcid/dsh-session-notify`（最省事）
+- **本地目录路径**：例如 `D:\plugins\dsh-session-notify`（离线或自己改代码时用）
+- npm 包名：仅在发布到 npm 之后可用（当前没有）
+
+安装完成后**重启 DSH**——插件只在宿主启动时加载一次；重启后新建会话，工具列表里应出现 `notify_session` / `notify_owner`，插件行应为 `enabled` + `active`。
+
+说明：
+
+- 仓库没有构建步骤（纯 JS，`lib/index.js` 即入口），从 GitHub 安装即可直接用；
+- 想固定版本：先给仓库打 tag，再填 `https://github.com/TungsticAcid/dsh-session-notify#v1.0.0`（仓库地址后面接 `#<tag|commit>`）；
+- 「安装源」保持默认镜像即可，仓库在 GitHub 上。
+
+> 对比：`dsh-context` 这类 npm 包是在同一入口**输入包名**（如 `dsh-context@0.87.1`）；本插件是 GitHub 仓库或本地目录，所以填地址或路径，不要填包名。
 
 ### 命令行 / 无 UI
 

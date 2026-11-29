@@ -19,13 +19,21 @@ inbox. See `docs/API-NOTES.md` for the exact inspected signatures.
 
 ### Desktop (DSH Desktop, recommended)
 
-1. Get the plugin directory: `git clone https://github.com/TungsticAcid/dsh-session-notify`, or download and unzip it.
-2. In DSH Desktop open **Plugins → Add plugin** in the sidebar.
-3. Choose the **local directory** option and point it at the plugin root (the folder containing `package.json`; pick the folder, not a file).
-4. **Restart DSH** after installing — plugins load once at host startup.
-5. Open a new session: `notify_session` / `notify_owner` should be in the tool list, and the plugin row should read `enabled` + `active`.
+Open **Plugins → Add plugin** and paste one of these into the input, then click Install:
 
-> Compare: npm packages such as `dsh-context` are installed from the same entry point by **typing their package name** (e.g. `dsh-context@0.87.1`). This plugin is a local directory, so choose "local directory" instead of typing a name.
+- **GitHub repository URL**: `https://github.com/TungsticAcid/dsh-session-notify` (easiest)
+- **Local directory path**: e.g. `D:\plugins\dsh-session-notify` (offline, or while editing the code)
+- npm package name: only once it is published to npm (currently not)
+
+**Restart DSH** afterwards — plugins load once at host startup. In a new session, `notify_session` / `notify_owner` should appear in the tool list and the plugin row should read `enabled` + `active`.
+
+Notes:
+
+- The repo has no build step (plain JS; `lib/index.js` is the entry), so installing straight from GitHub works.
+- To pin a version, tag the repo and use `https://github.com/TungsticAcid/dsh-session-notify#v1.0.0` (append `#<tag|commit>`).
+- Leave the install source at its default mirror; the repo itself lives on GitHub.
+
+> Compare: npm packages such as `dsh-context` are installed from the same entry point by **typing their package name** (e.g. `dsh-context@0.87.1`). This plugin is a GitHub repo or a local directory, so paste the URL or path, not a package name.
 
 ### CLI / no UI
 
