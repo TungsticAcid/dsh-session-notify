@@ -1,4 +1,4 @@
-﻿# dsh-session-notify
+# dsh-session-notify
 
 English | [中文](README.zh-CN.md)
 
@@ -23,7 +23,7 @@ Open **Plugins → Add plugin** and paste one of these into the input, then clic
 
 - **GitHub repository URL**: `https://github.com/TungsticAcid/dsh-session-notify` (easiest)
 - **Local directory path**: e.g. `D:\plugins\dsh-session-notify` (offline, or while editing the code)
-- npm package name: only once it is published to npm (currently not)
+- **npm package name**: `@tungstic_acid/dsh-session-notify` (published; easiest for multi-device upgrades)
 
 **Restart DSH** afterwards — plugins load once at host startup. In a new session, `notify_session` / `notify_owner` should appear in the tool list and the plugin row should read `enabled` + `active`.
 

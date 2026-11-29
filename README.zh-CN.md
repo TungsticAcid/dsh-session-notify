@@ -1,4 +1,4 @@
-﻿# dsh-session-notify（中文）
+# dsh-session-notify（中文）
 
 [English](README.md) | 中文
 
@@ -21,7 +21,7 @@
 
 - **GitHub 仓库地址**：`https://github.com/TungsticAcid/dsh-session-notify`（最省事）
 - **本地目录路径**：例如 `D:\plugins\dsh-session-notify`（离线或自己改代码时用）
-- npm 包名：仅在发布到 npm 之后可用（当前没有）
+- **npm 包名**：`@tungstic_acid/dsh-session-notify`（已发布，多设备升级最省事）
 
 安装完成后**重启 DSH**——插件只在宿主启动时加载一次；重启后新建会话，工具列表里应出现 `notify_session` / `notify_owner`，插件行应为 `enabled` + `active`。
 
