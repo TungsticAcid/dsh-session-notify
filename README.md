@@ -11,7 +11,28 @@ A DeepSeek Harness host plugin that lets one root Session wake another root Sess
 | `notify_session(target, text, reason?)` | Delivers `text` as one user message into the Session `target`; an idle Session starts a new turn. Root Session ids look like `session-<uuid>`; a subagent Session id is a bare UUID. |
 | `notify_owner(text, reason?)` | Delivers to the Session recorded in `<DSH_HOME>/state/notify/owner.json` (`{"sessionId":"session-<uuid>"}`). A missing or malformed file returns an error with the setup command. |
 
-Delivery goes through the host's `sessionController.prompt`, the same path the Web composer uses: the target Session is resumed when cold and the message enters its inbox.
+Delivery resumes the target Session through `sessionController.resolveAgent` and hands the attributed message to `agent.followup`, the same inbox path the Web composer uses. `sessionController.prompt` is only a fallback because it always records the host's own `user-rpc` source.
+
+Every delivered message is attributed to the Session that sent it:
+
+- the delivered text opens with an envelope naming the sender and its reply path:
+
+  ```
+  [session-notify] from session-<sender> (peer root Session; not your user; cwd=…; preset=…)
+  Reply: notify_session(target="session-<sender>", text="...")
+  ---
+  <your text>
+  ```
+
+- the durable message `source` is `{kind: 'session-notify', form: 'relay', senderSessionId}`, so the Web UI presents the message as coming from that Session instead of as the local user's own input.
+
+Do not restate your own Session id or the reply instruction in `text`; the envelope already carries both.
+
+## Identity and replies
+
+The receiving Session reads the sender's id from the envelope and answers with the call printed there: `notify_session(target="<sender id>", text="...")`. Both sides are root Sessions, so the same boundaries and rate limit apply, including the five-calls-per-minute cap — pace question/answer pairs.
+
+`reason` is never delivered; it is recorded in the audit log only.
 
 ## Install
 
@@ -73,7 +94,7 @@ Every rule is enforced before delivery, and every call appends one audit line:
 {"ts":"2026-11-29T02:20:00.000Z","callerSessionId":"session-…","callerDepth":0,"targetSessionId":"session-…","reason":"self-test","textLen":142,"outcome":"delivered"}
 ```
 
-`outcome` is one of `delivered`, `session-not-found`, `rejected-delegated`, `rejected-archived`, `rejected-not-root`, `rejected-no-caller`, `owner-not-configured`, `rate-limited`, `invalid-arguments`, `delivery-failed`.
+`outcome` is one of `delivered`, `session-not-found`, `rejected-delegated`, `rejected-archived`, `rejected-not-root`, `rejected-no-caller`, `owner-not-configured`, `rate-limited`, `invalid-arguments`, `delivery-failed`. `textLen` is the length of the caller's original text, without the attribution envelope.
 
 ## Troubleshooting
 
@@ -86,17 +107,18 @@ Every rule is enforced before delivery, and every call appends one audit line:
 | `rate limit exceeded …` | More than 5 calls in one minute | Wait, then retry; do not build retry loops |
 | `owner Session is not configured …` | `owner.json` missing or unreadable | Create it as shown above |
 | `text is … characters; the limit is 20000` | Message too long | Point the target at a file instead |
-| `delivery to … failed: …` | The host rejected the prompt | A busy or blocked target produces this |
+| `delivery to … failed: …` | The host refused to resolve or wake the target | Check the target Session; a writer-held, unavailable, or model-less Session produces this |
 
-When the host exposes neither transport, activation fails and no tool is registered.
+When the host exposes none of the delivery paths, activation fails and no tool is registered.
 
 ## Compatibility
 
 | Host capability | Behaviour |
 | --- | --- |
-| `sessionController.prompt` | Primary transport: resumes the Session and enqueues the message |
-| `agents.resume` + `agent.followup` | Fallback when no `sessionController` exists; keeps the resumed Agent alive |
-| Neither | Activation fails; nothing is registered |
+| `sessionController.resolveAgent` + `agent.followup` | Primary transport: carries the relay source, so the UI shows which Session sent the message |
+| `agents.resume` + `agent.followup` | Fallback when the controller cannot resolve; keeps the resumed Agent alive |
+| `sessionController.prompt` | Last resort: the envelope still names the sender, but the host records the message as a local user prompt |
+| None | Activation fails; nothing is registered |
 
 The plugin is agent-agnostic: any preset that can see global tools can use it.
 

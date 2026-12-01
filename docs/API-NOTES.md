@@ -12,10 +12,20 @@ Everything below was read from the **running installation**, not from memory:
 
 `ctx.sessionController` — "Host service backing the generated `ctx.remote.session` namespace."
 
+Primary path — `resolveAgent` (plain method, not `@Remote`):
+
+```
+resolveAgent(sessionId: SessionId): Promise<ApiSessionAgentResult>
+```
+
+`ApiSessionAgentResult = { agent: Agent } | { error: ApiSessionAgentError }`, and this `Agent`
+exposes `followup(input: UserMessage): void`. This is the only path that lets the plugin attach its
+own durable `message.source`; see section 9.
+
+Fallback path — `prompt`:
+
 ```
 @Remote('prompt') async prompt(request: SessionPromptRequest, signal: AbortSignal): Promise<SessionPromptValue>
-resolveAgent(sessionId: SessionId): Promise<ApiSessionAgentResult>
-@Remote('list') async list(_request: SessionListRequest, signal: AbortSignal): Promise<SessionListValue>
 ```
 
 Parameter shapes (from the Inspect contract's `referencedTypes`):
@@ -42,12 +52,16 @@ export type SessionRequestId = Branded<'session-request-id'>
 export type ApiSessionAgentResult = { readonly agent: Agent } | { readonly error: ApiSessionAgentError }
 ```
 
-Behaviour confirmed in installed source (`@deepseek-ai/dsh-api-session-controller`, `src/index.ts:468`,
-`src/commands.ts:321`): `prompt` resumes the Session via `resolveAgent`, then
-`agent.followup(createUserMessage({...}))` (or `agent.steer` for `mode: 'steer'`); an idle Session
-therefore starts a new turn. Content of only whitespace is rejected with `gateway/bad-request`.
-`SessionRequestId` is a branded `string` in practice (`brandString<SessionRequestId>(randomUUID())`),
-so a plain UUID is accepted.
+Behaviour confirmed in installed source (`@deepseek-ai/dsh-api-session-controller`): the
+`@Remote('prompt')` wrapper (`src/index.ts:468-491`) builds its own message source —
+`{kind: 'user', rpcId: request.requestId, ...(principal)}`, with `principal` written only for a
+caller other than the owner — and passes it to the concrete `prompt(request, source)`
+(`src/commands.ts:321`), which resumes the Session via `resolveAgent` and then
+`agent.followup(createUserMessage({content, source}))` (or `agent.steer` for `mode: 'steer'`); an
+idle Session therefore starts a new turn. Consequence: **a plugin cannot choose the source through
+`prompt`** — the message is always recorded as a local `user-rpc` prompt. Content of only
+whitespace is rejected with `gateway/bad-request`. `SessionRequestId` is a branded `string` in
+practice (`brandString<SessionRequestId>(randomUUID())`), so a plain UUID is accepted.
 
 Direct (non-Remote) invocation is safe: `@Remote` only marks metadata, and
 `provideInvocationAccessor` (`@deepseek-ai/dsh-typert-protocol/src/index.ts:262`) makes
@@ -79,7 +93,9 @@ The concrete Agent (`@deepseek-ai/dsh-agent-loop/src/agent.ts:139-184`) exposes
 `{ id: MessageId, role: 'user', content: readonly ContentBlock[], source: MessageSource }`, and
 `createUserMessage` only adds a fresh `randomUUID()` id plus deep-freeze — so a plain object with
 `{ id: randomUUID(), role: 'user', content: [{ type: 'text', text }], source: { kind: 'user' } }`
-is a valid inbox message. This path is only used when `sessionController` is absent.
+is a valid inbox message. The plugin now uses this path only when `sessionController.resolveAgent`
+is unavailable (an older Host), and it always supplies the attributed relay source of section 9 —
+`followup` does not validate or rewrite `source`.
 
 ## 3. Existence / delegation data: `sessionQuery`
 
@@ -202,8 +218,50 @@ and the fresh module generation is imported.
 
 | Host capability | Present on this Desktop/Web host | Plugin behaviour |
 | --- | --- | --- |
-| `sessionController.prompt` | yes (`@Remote('prompt')`) | primary transport |
+| `sessionController.resolveAgent` | yes (plain method; the Remote `prompt` uses it) | primary transport; carries the relay source |
 | `agents.resume` | yes (`AgentFactory` registered by `dsh-agent-loop`) | fallback transport |
+| `sessionController.prompt` | yes (`@Remote('prompt')`) | last resort; the host fixes the source to `user-rpc` |
 | `sessionQuery.filterSessions` | yes | target existence + header |
 | `workspaceRegistry.archivedSessionIds` | yes | archived rejection |
-| neither transport | — | `apply()` throws, no tools registered |
+| none of the three transports | — | `apply()` throws, no tools registered |
+
+## 9. Sender attribution: relay source plus a model-visible envelope
+
+`MessageSource` is merge-extensible: `MessageSourceMap` (`dsh-llm/src/message.ts`) declares
+`user`, `model`, `tool`, and `system-prompt`, while other modules add their own `kind`, and
+consumers must fall through unknown kinds. `ContextForm` also declares `'relay'` — "a message
+another agent addressed to this one". The harness already uses this for subagent traffic
+(`dsh-subagent/src/continuation-messages.ts`):
+
+```ts
+interface AgentMessageSource {
+  readonly kind: 'agent-message'
+  readonly form: 'relay'
+  readonly senderSessionId: SessionId
+}
+
+export function createAgentMessage(sender: Agent, senderName: string, content: ContentBlock[]) {
+  return createUserMessage({
+    content: [{ type: 'text', text: `Agent ${senderName} sent a message: ` }, ...content],
+    source: { kind: 'agent-message', form: 'relay', senderSessionId: sender.id },
+  })
+}
+```
+
+The Web UI reads `source.form === 'relay'` and `source.senderSessionId`
+(`dsh-client-ui-chat/src/client/chat/ContextBody.tsx`, `relaySender()`), rendering
+`message.context.relay.from` = "来自会话 {session}". An unknown `kind` is fine; only `form` and
+`senderSessionId` drive presentation.
+
+Three measured facts shaped the plugin:
+
+1. `form` affects presentation and persistence only — the model receives `content` alone. Identity
+   therefore has to live in the delivered text, hence the `[session-notify]` envelope.
+2. `prompt` fixes the source (section 1), so carrying the relay source requires the
+   `resolveAgent` + `followup` path. `followup` accepts any well-formed `UserMessage` and rewrites
+   nothing.
+3. Before this change the target logged
+   `{"role":"user","source":{"kind":"user","rpcId":"…"},"content":[…]}`, indistinguishable from
+   its own user's input; senders hand-wrote `【来自 session-…】` and their `notify_session` target
+   into the text instead.
+

@@ -11,7 +11,28 @@
 | `notify_session(target, text, reason?)` | 把 `text` 作为一条用户消息投递进 `target` 会话，空闲会话会开始新一轮。普通会话 id 形如 `session-<uuid>`，子会话是裸 UUID。 |
 | `notify_owner(text, reason?)` | 投给 `<DSH_HOME>/state/notify/owner.json` 中记录的会话（`{"sessionId":"session-<uuid>"}`）。文件缺失或格式错误时返回错误并给出创建方法。 |
 
-投递使用宿主的 `sessionController.prompt`，与 Web 输入框发送消息的路径相同：目标会话按需恢复，消息进入其收件箱。
+投递通过 `sessionController.resolveAgent` 恢复目标会话，再把带身份标注的消息交给 `agent.followup`，与 Web 输入框走同一条收件箱路径；`sessionController.prompt` 仅作回退，因为它总是把消息记成宿主自己的 `user-rpc` 来源。
+
+每条投递都标注发送方，接收方据此判断来源并回信：
+
+- 正文开头是一个信封，写明发送会话与回信调用：
+
+  ```
+  [session-notify] from session-<发送方> (peer root Session; not your user; cwd=…; preset=…)
+  Reply: notify_session(target="session-<发送方>", text="...")
+  ---
+  <你的原文>
+  ```
+
+- 消息的持久化 `source` 为 `{kind: 'session-notify', form: 'relay', senderSessionId}`，Web 界面因此把它显示为“来自会话 …”，而不是本地用户自己输入的消息。
+
+调用方不要在 `text` 里重复自己的会话 id 或回信方式，信封已经带上。
+
+## 身份与回信
+
+接收方从信封读到发送方 id，按信封给出的调用回信即可：`notify_session(target="<发送方 id>", text="...")`。双方都是根会话，同样受安全边界与限流约束（每调用方每分钟 5 次），问答往返要节制。
+
+`reason` 不随消息投递，只写入审计日志。
 
 ## 安装
 
@@ -73,7 +94,7 @@ Set-Content "$env:USERPROFILE\.dsh\state\notify\owner.json" '{"sessionId":"sessi
 {"ts":"2026-11-29T02:20:00.000Z","callerSessionId":"session-…","callerDepth":0,"targetSessionId":"session-…","reason":"self-test","textLen":142,"outcome":"delivered"}
 ```
 
-`outcome` 取值：`delivered`、`session-not-found`、`rejected-delegated`、`rejected-archived`、`rejected-not-root`、`rejected-no-caller`、`owner-not-configured`、`rate-limited`、`invalid-arguments`、`delivery-failed`。
+`outcome` 取值：`delivered`、`session-not-found`、`rejected-delegated`、`rejected-archived`、`rejected-not-root`、`rejected-no-caller`、`owner-not-configured`、`rate-limited`、`invalid-arguments`、`delivery-failed`。`textLen` 是调用方原文长度，不含身份信封。
 
 ## 故障排查
 
@@ -86,7 +107,7 @@ Set-Content "$env:USERPROFILE\.dsh\state\notify\owner.json" '{"sessionId":"sessi
 | `rate limit exceeded …` | 1 分钟内超过 5 次 | 等待后重试；不要写重试循环 |
 | `owner Session is not configured …` | `owner.json` 缺失或不可读 | 按上文创建配置文件 |
 | `text is … characters; the limit is 20000` | 正文超长 | 让目标会话读取文件 |
-| `delivery to … failed: …` | 宿主拒绝该消息 | 目标会话忙碌或被阻塞时会出现 |
+| `delivery to … failed: …` | 宿主拒绝解析或唤醒目标 | 查看目标会话状态；写入方独占、模型不可用或会话被阻塞时会出现 |
 
 宿主没有任何投递通道时，插件激活失败，不注册工具。
 
@@ -94,9 +115,10 @@ Set-Content "$env:USERPROFILE\.dsh\state\notify\owner.json" '{"sessionId":"sessi
 
 | 宿主能力 | 插件行为 |
 | --- | --- |
-| `sessionController.prompt` | 主通道：恢复会话并把消息入队 |
-| `agents.resume` + `agent.followup` | 没有 `sessionController` 时的回退通道；会保留被唤醒的 Agent |
-| 两者都没有 | 激活失败，不注册工具 |
+| `sessionController.resolveAgent` + `agent.followup` | 主通道：携带 relay source，界面能显示消息来自哪个会话 |
+| `agents.resume` + `agent.followup` | 控制器无法解析时的回退；会保留被唤醒的 Agent |
+| `sessionController.prompt` | 最后回退：信封仍写明发送方，但宿主把消息记成本地用户输入 |
+| 都没有 | 激活失败，不注册工具 |
 
 插件与 Agent preset 无关，任何能看到全局工具的 preset 均可使用。
 
