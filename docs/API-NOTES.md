@@ -223,7 +223,16 @@ and the fresh module generation is imported.
 | `sessionController.prompt` | yes (`@Remote('prompt')`) | last resort; the host fixes the source to `user-rpc` |
 | `sessionQuery.filterSessions` | yes | target existence + header |
 | `workspaceRegistry.archivedSessionIds` | yes | archived rejection |
-| none of the three transports | — | `apply()` throws, no tools registered |
+| none of the three transports | — | tools register; each call fails with a clear error |
+
+### Boot-order note (measured on DSH 44.7.0)
+
+`inject` is `['tools']`, so `apply()` can run before `sessionController` and `agents` mount. In
+44.7.0 the Desktop profile mounted `tools` first and the plugin failed activation with
+`this Host exposes none of sessionController.resolveAgent, agents.resume, or sessionController.prompt`;
+re-enabling the entry later in the same process activated it successfully. Delivery services are
+therefore resolved lazily inside `deliver()` instead of at activation, and activation no longer
+depends on composition order.
 
 ## 9. Sender attribution: relay source plus a model-visible envelope
 

@@ -109,7 +109,7 @@ Set-Content "$env:USERPROFILE\.dsh\state\notify\owner.json" '{"sessionId":"sessi
 | `text is … characters; the limit is 20000` | 正文超长 | 让目标会话读取文件 |
 | `delivery to … failed: …` | 宿主拒绝解析或唤醒目标 | 查看目标会话状态；写入方独占、模型不可用或会话被阻塞时会出现 |
 
-宿主没有任何投递通道时，插件激活失败，不注册工具。
+宿主可能在本插件之后才挂载投递服务，因此工具始终注册，启动顺序不会导致激活失败；宿主没有任何投递通道时，调用会返回明确错误。
 
 ## 兼容性
 
@@ -118,7 +118,7 @@ Set-Content "$env:USERPROFILE\.dsh\state\notify\owner.json" '{"sessionId":"sessi
 | `sessionController.resolveAgent` + `agent.followup` | 主通道：携带 relay source，界面能显示消息来自哪个会话 |
 | `agents.resume` + `agent.followup` | 控制器无法解析时的回退；会保留被唤醒的 Agent |
 | `sessionController.prompt` | 最后回退：信封仍写明发送方，但宿主把消息记成本地用户输入 |
-| 都没有 | 激活失败，不注册工具 |
+| 都没有 | 工具仍注册；每次调用返回明确错误 |
 
 插件与 Agent preset 无关，任何能看到全局工具的 preset 均可使用。
 

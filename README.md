@@ -109,7 +109,7 @@ Every rule is enforced before delivery, and every call appends one audit line:
 | `text is … characters; the limit is 20000` | Message too long | Point the target at a file instead |
 | `delivery to … failed: …` | The host refused to resolve or wake the target | Check the target Session; a writer-held, unavailable, or model-less Session produces this |
 
-When the host exposes none of the delivery paths, activation fails and no tool is registered.
+The tools register even when the host mounts delivery services after the plugin, so boot order cannot fail activation; a call on a host that exposes none of the delivery paths fails with a clear error.
 
 ## Compatibility
 
@@ -118,7 +118,7 @@ When the host exposes none of the delivery paths, activation fails and no tool i
 | `sessionController.resolveAgent` + `agent.followup` | Primary transport: carries the relay source, so the UI shows which Session sent the message |
 | `agents.resume` + `agent.followup` | Fallback when the controller cannot resolve; keeps the resumed Agent alive |
 | `sessionController.prompt` | Last resort: the envelope still names the sender, but the host records the message as a local user prompt |
-| None | Activation fails; nothing is registered |
+| None | Tools still register; each call fails with a clear error |
 
 The plugin is agent-agnostic: any preset that can see global tools can use it.
 
